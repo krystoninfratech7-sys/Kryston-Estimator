@@ -1686,11 +1686,11 @@ window.KE = window.KE || {};
   }
   $('lgBtn').onclick = async () => {
     $('lgErr').textContent = '';
-    try { await KE.api.post('/api/login', { username: $('lgUser').value, password: $('lgPass').value }); $('lgPass').value = ''; await boot(); }
+    try { await KE.api.post('/api/login', { username: $('lgUser').value, password: $('lgPass').value }); location.reload(); }
     catch (e) { $('lgErr').textContent = e.message; }
   };
   $('lgPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('lgBtn').click(); });
-  $('logoutBtn').onclick = async () => { await KE.api.post('/api/logout'); location.hash = ''; location.reload(); };
+  $('logoutBtn').onclick = async () => { try { await KE.api.post('/api/logout'); } finally { location.hash = ''; location.reload(); } };
   $('pwSave').onclick = async () => {
     try { await KE.api.post('/api/password', { current: $('pwCur').value, next: $('pwNew').value }); $('pwMsg').style.color = '#1c6b2a'; $('pwMsg').textContent = 'Password updated.'; $('pwBanner').hidden = true; $('pwCur').value = $('pwNew').value = ''; }
     catch (e) { $('pwMsg').style.color = ''; $('pwMsg').textContent = e.message; }
