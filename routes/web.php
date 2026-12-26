@@ -1,0 +1,42 @@
+<?php
+
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\ProjectController;
+use App\Http\Middleware\EnsureAdmin;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return view('estimator');
+});
+
+Route::prefix('api')->group(function () {
+    Route::post('/login', [AuthController::class, 'login']);
+
+    Route::middleware('auth')->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/me', [AuthController::class, 'me']);
+        Route::get('/bootstrap', [AuthController::class, 'me']);
+        Route::post('/account/password', [AuthController::class, 'changePassword']);
+
+        Route::get('/projects', [ProjectController::class, 'index']);
+        Route::post('/projects', [ProjectController::class, 'store']);
+        Route::put('/projects/{project}', [ProjectController::class, 'update']);
+        Route::post('/projects/{project}/approve', [ProjectController::class, 'approve']);
+
+        Route::get('/documents', [DocumentController::class, 'index']);
+        Route::post('/documents', [DocumentController::class, 'store']);
+        Route::get('/documents/{document}', [DocumentController::class, 'show']);
+        Route::get('/stats', [DocumentController::class, 'stats']);
+
+        Route::middleware(EnsureAdmin::class)->group(function () {
+            Route::post('/projects/{project}/unlock', [ProjectController::class, 'unlock']);
+            Route::put('/admin/master/{key}', [AdminController::class, 'updateMaster']);
+            Route::get('/admin/users', [AdminController::class, 'listUsers']);
+            Route::post('/admin/users', [AdminController::class, 'createUser']);
+            Route::put('/admin/users/{user}', [AdminController::class, 'updateUser']);
+            Route::get('/admin/audit', [AdminController::class, 'auditLogs']);
+        });
+    });
+});
