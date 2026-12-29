@@ -22,6 +22,8 @@ Route::prefix('api')->group(function () {
 
         Route::get('/projects', [ProjectController::class, 'index']);
         Route::post('/projects', [ProjectController::class, 'store']);
+        Route::get('/projects/next-number', [ProjectController::class, 'nextNumber']);
+        Route::get('/projects/{project}', [ProjectController::class, 'show']);
         Route::put('/projects/{project}', [ProjectController::class, 'update']);
         Route::post('/projects/{project}/approve', [ProjectController::class, 'approve']);
 
@@ -32,6 +34,7 @@ Route::prefix('api')->group(function () {
 
         Route::middleware(EnsureAdmin::class)->group(function () {
             Route::post('/projects/{project}/unlock', [ProjectController::class, 'unlock']);
+            Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
             Route::put('/admin/master/{key}', [AdminController::class, 'updateMaster']);
             Route::get('/admin/users', [AdminController::class, 'listUsers']);
             Route::post('/admin/users', [AdminController::class, 'createUser']);

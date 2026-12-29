@@ -640,7 +640,8 @@ window.KE = window.KE || {};
     },
     get(u) { return this.req('GET', u); },
     post(u, b) { return this.req('POST', u, b || {}); },
-    put(u, b) { return this.req('PUT', u, b); }
+    put(u, b) { return this.req('PUT', u, b); },
+    del(u) { return this.req('DELETE', u); }
   };
   KE.demo = { role, reset() { localStorage.removeItem(KEY); location.reload(); }, setRole(r) { localStorage.setItem(ROLE_KEY, r); location.reload(); } };
 })();
@@ -1706,11 +1707,39 @@ window.KE = window.KE || {};
       <td><span class="chip ${p.status}">${p.status === 'approved' ? 'Approved' : 'Draft'}${p.revision ? ' · Rev ' + String(p.revision).padStart(2, '0') : ''}</span></td><td>${esc(p.created_by)}</td>
       <td><button class="small" data-open="${p.id}">Open</button></td></tr>`).join('') || '<tr><td colspan="10" class="center hint">No projects yet. Click “+ New Project”.</td></tr>';
     $('projRows').querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openProject(b.dataset.open)));
+    if (KE.user && KE.user.role === 'admin') {
+      let menu = document.getElementById('projCtxMenu');
+      if (!menu) {
+        menu = document.createElement('div');
+        menu.id = 'projCtxMenu';
+        menu.style.cssText = 'position:fixed;z-index:9999;background:#fff;border:1px solid #cbd3da;border-radius:4px;box-shadow:0 4px 12px #0002;padding:4px 0;display:none;min-width:120px';
+        menu.innerHTML = '<button id="projCtxDel" class="danger small" style="width:100%;text-align:left;border-radius:0;padding:7px 12px">Delete</button>';
+        document.body.appendChild(menu);
+        document.addEventListener('click', () => { menu.style.display = 'none'; });
+      }
+      $('projRows').querySelectorAll('tr').forEach((tr) => {
+        const btn = tr.querySelector('[data-open]');
+        if (!btn) return;
+        tr.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          menu.style.left = e.clientX + 'px';
+          menu.style.top = e.clientY + 'px';
+          menu.style.display = 'block';
+          document.getElementById('projCtxDel').onclick = async () => {
+            menu.style.display = 'none';
+            if (!confirm('Permanently delete this project?')) return;
+            await KE.api.del('/api/projects/' + encodeURIComponent(btn.dataset.open));
+            loadProjects();
+          };
+        });
+      });
+    }
   }
   async function confirmLeave() { return !KE.dirty || confirm('There are unsaved changes. Leave without saving?'); }
   $('newProjectBtn').onclick = async () => {
     if (!(await confirmLeave())) return;
     KE.project = null; KE.form = emptyForm(); KE.dirty = false; $('saveMsg').textContent = '';
+    try { const r = await KE.api.get('/api/projects/next-number'); if (r && r.estimate_no) KE.form.estimate_no = r.estimate_no; } catch (e) {}
     KE.buildFloors(1); KE.renderAll(); showTab('est');
   };
   async function openProject(id) {

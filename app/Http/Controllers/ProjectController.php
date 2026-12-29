@@ -45,6 +45,33 @@ class ProjectController extends Controller
         return response()->json($this->formatProject($project->load('creator:id,username')), 201);
     }
 
+    public function show(Project $project)
+    {
+        return response()->json($this->formatProject($project->load('creator:id,username')));
+    }
+
+    public function destroy(Request $request, Project $project)
+    {
+        $estimateNo = $project->estimate_no;
+        $projectId = $project->id;
+        $project->delete();
+
+        AuditLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'delete_project',
+            'entity_type' => 'project',
+            'entity_id' => (string) $projectId,
+            'details_json' => ['estimate_no' => $estimateNo],
+        ]);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function nextNumber()
+    {
+        return response()->json(['estimate_no' => $this->nextEstimateNo()]);
+    }
+
     public function update(Request $request, Project $project)
     {
         if ($project->status === 'approved') {
@@ -62,6 +89,23 @@ class ProjectController extends Controller
         ]);
 
         return response()->json($this->formatProject($project->load('creator:id,username')));
+    }
+
+    public function destroy(Request $request, Project $project)
+    {
+        $estimateNo = $project->estimate_no;
+        $projectId = $project->id;
+        $project->delete();
+
+        AuditLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'delete_project',
+            'entity_type' => 'project',
+            'entity_id' => (string) $projectId,
+            'details_json' => ['estimate_no' => $estimateNo],
+        ]);
+
+        return response()->json(['ok' => true]);
     }
 
     public function approve(Request $request, Project $project)
@@ -86,6 +130,23 @@ class ProjectController extends Controller
         return response()->json($this->formatProject($project->load('creator:id,username')));
     }
 
+    public function destroy(Request $request, Project $project)
+    {
+        $estimateNo = $project->estimate_no;
+        $projectId = $project->id;
+        $project->delete();
+
+        AuditLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'delete_project',
+            'entity_type' => 'project',
+            'entity_id' => (string) $projectId,
+            'details_json' => ['estimate_no' => $estimateNo],
+        ]);
+
+        return response()->json(['ok' => true]);
+    }
+
     public function unlock(Request $request, Project $project)
     {
         $project->update([
@@ -102,6 +163,23 @@ class ProjectController extends Controller
         ]);
 
         return response()->json($this->formatProject($project->load('creator:id,username')));
+    }
+
+    public function destroy(Request $request, Project $project)
+    {
+        $estimateNo = $project->estimate_no;
+        $projectId = $project->id;
+        $project->delete();
+
+        AuditLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'delete_project',
+            'entity_type' => 'project',
+            'entity_id' => (string) $projectId,
+            'details_json' => ['estimate_no' => $estimateNo],
+        ]);
+
+        return response()->json(['ok' => true]);
     }
 
     private function validateProject(Request $request): array
@@ -147,6 +225,9 @@ class ProjectController extends Controller
     private function formatProject(Project $p): array
     {
         $arr = $p->toArray();
+        $date = $p->created_at?->format('Y-m-d') ?? date('Y-m-d');
+        $arr['estimate_date'] = $date;
+        $arr['date'] = $date;
         $arr['config'] = [
             'levels' => $p->levels,
             'mode' => $p->mode,
@@ -162,8 +243,12 @@ class ProjectController extends Controller
 
     private function nextEstimateNo(): string
     {
-        $prefix = 'KI-' . date('Ym') . '-';
-        $count = Project::where('estimate_no', 'like', $prefix . '%')->count() + 1;
-        return $prefix . str_pad((string) $count, 4, '0', STR_PAD_LEFT);
+        $max = Project::where('estimate_no', 'like', 'KI-CON-%')
+            ->pluck('estimate_no')
+            ->map(fn ($no) => (int) substr($no, 7))
+            ->max();
+
+        $next = max(1038, (int) $max) + 1;
+        return 'KI-CON-' . $next;
     }
 }
