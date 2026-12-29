@@ -29,7 +29,9 @@ Route::prefix('api')->group(function () {
 
         Route::get('/documents', [DocumentController::class, 'index']);
         Route::post('/documents', [DocumentController::class, 'store']);
+        Route::post('/projects/{project}/documents', [DocumentController::class, 'store']);
         Route::get('/documents/{document}', [DocumentController::class, 'show']);
+        Route::delete('/documents/{document}', [DocumentController::class, 'destroy']);
         Route::get('/stats', [DocumentController::class, 'stats']);
 
         Route::middleware(EnsureAdmin::class)->group(function () {

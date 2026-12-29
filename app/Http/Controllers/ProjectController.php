@@ -50,23 +50,6 @@ class ProjectController extends Controller
         return response()->json($this->formatProject($project->load('creator:id,username')));
     }
 
-    public function destroy(Request $request, Project $project)
-    {
-        $estimateNo = $project->estimate_no;
-        $projectId = $project->id;
-        $project->delete();
-
-        AuditLog::create([
-            'user_id' => $request->user()->id,
-            'action' => 'delete_project',
-            'entity_type' => 'project',
-            'entity_id' => (string) $projectId,
-            'details_json' => ['estimate_no' => $estimateNo],
-        ]);
-
-        return response()->json(['ok' => true]);
-    }
-
     public function nextNumber()
     {
         return response()->json(['estimate_no' => $this->nextEstimateNo()]);
@@ -91,23 +74,6 @@ class ProjectController extends Controller
         return response()->json($this->formatProject($project->load('creator:id,username')));
     }
 
-    public function destroy(Request $request, Project $project)
-    {
-        $estimateNo = $project->estimate_no;
-        $projectId = $project->id;
-        $project->delete();
-
-        AuditLog::create([
-            'user_id' => $request->user()->id,
-            'action' => 'delete_project',
-            'entity_type' => 'project',
-            'entity_id' => (string) $projectId,
-            'details_json' => ['estimate_no' => $estimateNo],
-        ]);
-
-        return response()->json(['ok' => true]);
-    }
-
     public function approve(Request $request, Project $project)
     {
         if ($project->status === 'approved') {
@@ -128,23 +94,6 @@ class ProjectController extends Controller
         ]);
 
         return response()->json($this->formatProject($project->load('creator:id,username')));
-    }
-
-    public function destroy(Request $request, Project $project)
-    {
-        $estimateNo = $project->estimate_no;
-        $projectId = $project->id;
-        $project->delete();
-
-        AuditLog::create([
-            'user_id' => $request->user()->id,
-            'action' => 'delete_project',
-            'entity_type' => 'project',
-            'entity_id' => (string) $projectId,
-            'details_json' => ['estimate_no' => $estimateNo],
-        ]);
-
-        return response()->json(['ok' => true]);
     }
 
     public function unlock(Request $request, Project $project)

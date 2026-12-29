@@ -1637,7 +1637,8 @@ window.KE = window.KE || {};
 
   /* ------------------------------------------------------------- navigation */
   let current = 'projects';
-  function showTab(id) {
+  function showTab(id, push = true) {
+    if (push && id !== current) history.pushState({ tab: id }, '', '#' + id);
     current = id;
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.id === id));
     document.querySelectorAll('#mainNav button[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === id || (id === 'estdoc' && b.dataset.tab === 'est')));
@@ -1646,6 +1647,10 @@ window.KE = window.KE || {};
     if (id === 'admin') KE.adminOpen();
     if (id === 'documents') loadDocs();
   }
+  window.addEventListener('popstate', (e) => {
+    const tab = (e.state && e.state.tab) || (location.hash ? location.hash.slice(1) : 'projects');
+    if (document.getElementById(tab)) showTab(tab, false);
+  });
   KE.showTab = showTab;
   document.querySelectorAll('[data-tab],[data-go]').forEach((b) => b.addEventListener('click', () => {
     const id = b.dataset.tab || b.dataset.go;
@@ -1966,6 +1971,31 @@ window.KE = window.KE || {};
       <td><button class="small" data-view="${d.id}">View / Print</button></td></tr>`).join('') ||
       `<tr><td colspan="8" class="center hint">No ${TYPE_LABEL[docType].toLowerCase()} saved yet.</td></tr>`;
     $('docRows').querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => viewDoc(b.dataset.view)));
+    let docMenu = document.getElementById('docCtxMenu');
+    if (!docMenu) {
+      docMenu = document.createElement('div');
+      docMenu.id = 'docCtxMenu';
+      docMenu.style.cssText = 'position:fixed;z-index:9999;background:#fff;border:1px solid #cbd3da;border-radius:4px;box-shadow:0 4px 12px #0002;padding:4px 0;display:none;min-width:120px';
+      docMenu.innerHTML = '<button id="docCtxDel" class="danger small" style="width:100%;text-align:left;border-radius:0;padding:7px 12px">Delete</button>';
+      document.body.appendChild(docMenu);
+      document.addEventListener('click', () => { docMenu.style.display = 'none'; });
+    }
+    $('docRows').querySelectorAll('tr').forEach((tr) => {
+      const btn = tr.querySelector('[data-view]');
+      if (!btn) return;
+      tr.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        docMenu.style.left = e.clientX + 'px';
+        docMenu.style.top = e.clientY + 'px';
+        docMenu.style.display = 'block';
+        document.getElementById('docCtxDel').onclick = async () => {
+          docMenu.style.display = 'none';
+          if (!confirm('Permanently delete this document?')) return;
+          await KE.api.del('/api/documents/' + encodeURIComponent(btn.dataset.view));
+          loadDocs();
+        };
+      });
+    });
   }
   $('stRange').onchange = () => loadStats();
   $('docBy').onchange = () => loadDocs();

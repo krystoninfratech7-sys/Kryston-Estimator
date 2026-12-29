@@ -10,11 +10,11 @@ class DocumentController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Document::with('creator:id,username')
+        $query = Document::with(['creator:id,username', 'project:id,client_name,client_mobile,site'])
             ->select('id', 'project_id', 'doc_type', 'doc_no', 'revision', 'action', 'created_by', 'created_at')
             ->orderByDesc('created_at');
 
-        if ($type = $request->query('doc_type')) {
+        if ($type = $request->query('doc_type') ?: $request->query('type')) {
             $query->where('doc_type', $type);
         }
 
@@ -31,11 +31,38 @@ class DocumentController extends Controller
             $query->whereYear('created_at', now()->year)->whereMonth('created_at', now()->month);
         }
 
-        return response()->json($query->get());
+        return response()->json($query->get()->map(fn ($d) => [
+            'id' => $d->id,
+            'project_id' => $d->project_id,
+            'doc_type' => $d->doc_type,
+            'doc_no' => $d->doc_no,
+            'revision' => $d->revision,
+            'action' => $d->action,
+            'client_name' => $d->project?->client_name ?? '',
+            'client_mobile' => $d->project?->client_mobile ?? '',
+            'site' => $d->project?->site ?? '',
+            'created_by' => $d->creator?->username ?? (string) $d->created_by,
+            'at' => $d->created_at?->format('Y-m-d H:i:s'),
+            'created_at' => $d->created_at?->format('Y-m-d H:i:s'),
+        ]));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, ?\App\Models\Project $project = null)
     {
+        if ($project) {
+            $request->merge([
+                'project_id' => $project->id,
+                'doc_no' => $request->input('doc_no', $project->estimate_no),
+                'revision' => $request->input('revision', $project->revision ?? 1),
+            ]);
+        }
+        $rawAction = $request->input('action', $request->input('event', 'saved'));
+        $actionMap = ['save' => 'saved', 'print' => 'printed'];
+        $request->merge([
+            'doc_type' => $request->input('doc_type', $request->input('type')),
+            'html_snapshot' => $request->input('html_snapshot', $request->input('html')),
+            'action' => $actionMap[$rawAction] ?? $rawAction,
+        ]);
         $data = $request->validate([
             'project_id' => 'required|exists:projects,id',
             'doc_type' => 'required|in:estimate,quotation,workorder,boq',
@@ -68,6 +95,27 @@ class DocumentController extends Controller
         return response()->json($document);
     }
 
+    public function destroy(Request $request, Document $document)
+    {
+        if ($request->user()->role !== 'admin' && $document->created_by !== $request->user()->id) {
+            return response()->json(['message' => 'You can only delete documents you created.'], 403);
+        }
+
+        $docNo = $document->doc_no;
+        $docId = $document->id;
+        $document->delete();
+
+        AuditLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'delete_document',
+            'entity_type' => 'document',
+            'entity_id' => (string) $docId,
+            'details_json' => ['doc_no' => $docNo],
+        ]);
+
+        return response()->json(['ok' => true]);
+    }
+
     public function stats(Request $request)
     {
         $range = $request->query('range', 'all');
@@ -81,10 +129,36 @@ class DocumentController extends Controller
             $query->whereYear('created_at', now()->year)->whereMonth('created_at', now()->month);
         }
 
-        $rows = $query->selectRaw('created_by, doc_type, COUNT(*) as cnt')
-            ->groupBy('created_by', 'doc_type')
-            ->get();
+        $docs = $query->with('creator:id,username')->get();
+        $grouped = [];
+        foreach ($docs as $d) {
+            $u = $d->creator?->username ?? ('user#' . $d->created_by);
+            $key = $u . '|' . $d->doc_type;
+            if (!isset($grouped[$key])) {
+                $grouped[$key] = [
+                    'user' => $u,
+                    'type' => $d->doc_type,
+                    'projects' => [],
+                    'printed' => 0,
+                    'saved' => 0,
+                ];
+            }
+            $grouped[$key]['projects'][$d->project_id] = true;
+            if ($d->action === 'printed') {
+                $grouped[$key]['printed']++;
+            } else {
+                $grouped[$key]['saved']++;
+            }
+        }
 
-        return response()->json($rows);
+        $out = array_map(fn ($g) => [
+            'user' => $g['user'],
+            'type' => $g['type'],
+            'clients' => count($g['projects']),
+            'printed' => $g['printed'],
+            'saved' => $g['saved'],
+        ], array_values($grouped));
+
+        return response()->json($out);
     }
 }

@@ -22,4 +22,9 @@ class Document extends Model
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+
+    public function project()
+    {
+        return $this->belongsTo(Project::class, 'project_id');
+    }
 }
