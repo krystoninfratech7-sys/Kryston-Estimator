@@ -131,6 +131,7 @@ class AuthController extends Controller
         if (!$user) {
             $user = new User();
             $user->username = $data['username'];
+            $user->email = str_contains($data['username'], '@') ? $data['username'] : ($data['username'] . '@kryston.local');
             $user->password = \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32));
         }
         $user->name = $data['name'] ?? $data['username'];
