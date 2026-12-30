@@ -11,6 +11,8 @@ Route::get('/', function () {
     return view('estimator');
 });
 
+Route::get('/sso', [AuthController::class, 'sso']);
+
 Route::prefix('api')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
 

@@ -104,4 +104,43 @@ class AuthController extends Controller
             'must_change_password' => (bool) $user->must_change_password,
         ];
     }
+
+    public function sso(\Illuminate\Http\Request $request)
+    {
+        $secret = (string) env('ESTIMATOR_SSO_SECRET', '');
+        $token = (string) $request->query('token', '');
+        if ($secret === '' || !str_contains($token, '.')) {
+            abort(403, 'Invalid SSO token');
+        }
+
+        [$b64, $sig] = explode('.', $token, 2);
+        $expected = hash_hmac('sha256', $b64, $secret);
+        if (!hash_equals($expected, $sig)) {
+            abort(403, 'Invalid SSO signature');
+        }
+
+        $json = base64_decode(strtr($b64, '-_', '+/'));
+        $data = json_decode($json, true);
+        if (!is_array($data) || empty($data['username']) || ($data['exp'] ?? 0) < time()) {
+            abort(403, 'SSO token expired');
+        }
+
+        $role = in_array($data['role'] ?? '', ['admin', 'staff'], true) ? $data['role'] : 'staff';
+
+        $user = User::updateOrCreate(
+            ['username' => $data['username']],
+            [
+                'name' => $data['name'] ?? $data['username'],
+                'role' => $role,
+                'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32)),
+                'is_active' => true,
+                'must_change_password' => false,
+            ]
+        );
+
+        \Illuminate\Support\Facades\Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect('/');
+    }
 }
