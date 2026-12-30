@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><link rel="icon" type="image/jpeg" href="/favicon.jpg">
 <title>Kryston Infratech | Construction Estimator</title>
 <style>:root{--plum:#59143f;--purple:#870078;--navy:#173b5b;--gold:#c9a64a;--ink:#222;--muted:#68717a;--line:#cbd3da;--pale:#edf2f6}
 *{box-sizing:border-box}
