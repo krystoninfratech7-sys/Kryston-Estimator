@@ -197,7 +197,7 @@ class ProjectController extends Controller
             ->map(fn ($no) => (int) substr($no, 7))
             ->max();
 
-        $next = max(1038, (int) $max) + 1;
+        $next = max(1041, (int) $max) + 1;
         return 'KI-CON-' . $next;
     }
 }
