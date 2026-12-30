@@ -108,6 +108,27 @@ class AdminController extends Controller
         return response()->json($user->only(['id', 'username', 'role', 'is_active', 'must_change_password']));
     }
 
+    public function deleteUser(Request $request, User $user)
+    {
+        if ($user->id === $request->user()->id) {
+            return response()->json(['message' => 'You cannot delete your own account.'], 422);
+        }
+
+        $username = $user->username;
+        $userId = $user->id;
+        $user->delete();
+
+        AuditLog::create([
+            'user_id' => $request->user()->id,
+            'action' => 'delete_user',
+            'entity_type' => 'user',
+            'entity_id' => (string) $userId,
+            'details_json' => ['username' => $username],
+        ]);
+
+        return response()->json(['ok' => true]);
+    }
+
     public function auditLogs()
     {
         $logs = AuditLog::leftJoin('users', 'audit_logs.user_id', '=', 'users.id')

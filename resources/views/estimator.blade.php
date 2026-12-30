@@ -1610,11 +1610,11 @@ window.KE = window.KE || {};
     },
     async users() {
       const list = await KE.api.get('/api/admin/users');
-      $('adminBody').innerHTML = `<h2>Users</h2><table><thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td>${esc(u.username)}</td><td>${esc(u.name)}</td><td>${u.role}</td><td>${u.active ? 'Active' : 'Disabled'}</td><td><button class="small secondary" data-pw="${u.id}">Reset Password</button> <button class="small ${u.active ? 'danger' : ''}" data-act="${u.id}" data-to="${u.active ? 0 : 1}">${u.active ? 'Disable' : 'Enable'}</button></td></tr>`).join('')}</tbody></table>
+      $('adminBody').innerHTML = `<h2>Users</h2><table><thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>${list.map((u) => `<tr><td>${esc(u.username)}</td><td>${esc(u.name)}</td><td>${u.role}</td><td>${u.active ? 'Active' : 'Disabled'}</td><td><button class="small secondary" data-pw="${u.id}">Reset Password</button> <button class="small danger" data-del="${u.id}">Delete</button></td></tr>`).join('')}</tbody></table>
         <h3>Add User</h3><div class="grid"><div><label>Username</label><input id="nuUser"></div><div><label>Name</label><input id="nuName"></div><div><label>Role</label><select id="nuRole"><option value="staff">Staff (no rate changes)</option><option value="admin">Admin</option></select></div><div><label>Password (min 8)</label><input id="nuPass" type="password"></div></div>
         <div class="actions"><button id="nuAdd">Add User</button>${msg()}</div>`;
       $('nuAdd').onclick = async () => { try { await KE.api.post('/api/admin/users', { username: $('nuUser').value, name: $('nuName').value, role: $('nuRole').value, password: $('nuPass').value }); RENDER.users(); } catch (e) { setMsg(e.message); } };
-      $('adminBody').querySelectorAll('[data-act]').forEach((b) => b.onclick = async () => { try { await KE.api.put('/api/admin/users/' + b.dataset.act, { active: b.dataset.to === '1' }); RENDER.users(); } catch (e) { setMsg(e.message); } });
+      $('adminBody').querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => { if (!confirm('Permanently delete this user?')) return; try { await KE.api.del('/api/admin/users/' + b.dataset.del); RENDER.users(); } catch (e) { setMsg(e.message); } });
       $('adminBody').querySelectorAll('[data-pw]').forEach((b) => b.onclick = async () => { const pw = prompt('New password (minimum 8 characters):'); if (!pw) return; try { await KE.api.put('/api/admin/users/' + b.dataset.pw, { password: pw }); setMsg('Password reset.', true); } catch (e) { setMsg(e.message); } });
     },
     async audit() {

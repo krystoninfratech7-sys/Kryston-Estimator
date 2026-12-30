@@ -43,6 +43,7 @@ Route::prefix('api')->group(function () {
             Route::get('/admin/users', [AdminController::class, 'listUsers']);
             Route::post('/admin/users', [AdminController::class, 'createUser']);
             Route::put('/admin/users/{user}', [AdminController::class, 'updateUser']);
+            Route::delete('/admin/users/{user}', [AdminController::class, 'deleteUser']);
             Route::get('/admin/audit', [AdminController::class, 'auditLogs']);
         });
     });
