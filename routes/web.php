@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DocumentController;
+use App\Http\Controllers\InteriorController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
@@ -10,6 +11,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('estimator');
 });
+
+Route::get('/interior', function () {
+    return view('interior.index');
+})->middleware('auth');
 
 Route::get('/sso', [AuthController::class, 'sso']);
 
@@ -35,6 +40,12 @@ Route::prefix('api')->group(function () {
         Route::get('/documents/{document}', [DocumentController::class, 'show']);
         Route::delete('/documents/{document}', [DocumentController::class, 'destroy']);
         Route::get('/stats', [DocumentController::class, 'stats']);
+
+        Route::get('/interior/estimates', [InteriorController::class, 'index']);
+        Route::post('/interior/estimates', [InteriorController::class, 'store']);
+        Route::delete('/interior/estimates/{estimate}', [InteriorController::class, 'destroy']);
+        Route::get('/interior/rates', [InteriorController::class, 'rates']);
+        Route::put('/interior/rates', [InteriorController::class, 'saveRates']);
 
         Route::middleware(EnsureAdmin::class)->group(function () {
             Route::post('/projects/{project}/unlock', [ProjectController::class, 'unlock']);
