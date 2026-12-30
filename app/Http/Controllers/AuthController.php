@@ -127,16 +127,17 @@ class AuthController extends Controller
 
         $role = in_array($data['role'] ?? '', ['admin', 'staff'], true) ? $data['role'] : 'staff';
 
-        $user = User::updateOrCreate(
-            ['username' => $data['username']],
-            [
-                'name' => $data['name'] ?? $data['username'],
-                'role' => $role,
-                'password' => \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32)),
-                'is_active' => true,
-                'must_change_password' => false,
-            ]
-        );
+        $user = User::where('username', $data['username'])->first();
+        if (!$user) {
+            $user = new User();
+            $user->username = $data['username'];
+            $user->password = \Illuminate\Support\Facades\Hash::make(\Illuminate\Support\Str::random(32));
+        }
+        $user->name = $data['name'] ?? $data['username'];
+        $user->role = $role;
+        $user->is_active = true;
+        $user->must_change_password = false;
+        $user->save();
 
         \Illuminate\Support\Facades\Auth::login($user);
         $request->session()->regenerate();
