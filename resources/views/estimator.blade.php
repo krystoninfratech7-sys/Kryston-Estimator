@@ -1198,11 +1198,27 @@ window.KE = window.KE || {};
 
     add(`<h3>1. Floor-wise Area Statement</h3>${KE.floorStatement(x)}`);
 
-    // 2. price summary
-    const priceRows = c.heads.map((h, i) => `<tr><td>${i + 1}</td><td>${esc(h.name)}</td><td>${h.qtyText || sqft(h.area)}</td><td>${h.rateText || C.inrPlain(h.rate) + '/sq.ft.'}</td><td class="num">${C.inrPlain(h.amount)}</td></tr>`).join('');
-    add(`<h3>2. Price Summary – ${ground ? 'Ground Floor Only' : c.configText}</h3>
-      <table><thead><tr><th>S.No.</th><th>Work Head</th><th>Area / Qty.</th><th>Rate</th><th class="num">Amount (₹)</th></tr></thead><tbody>${priceRows}</tbody>
-      <tfoot><tr><th colspan="4">TOTAL QUOTATION VALUE</th><th class="num">${C.inrPlain(c.total)}</th></tr></tfoot></table>
+    // 2. floor-wise price summary
+    let sn = 1;
+    const floorBlocks = (c.floors || []).map((fl) => {
+      const subRows = [];
+      if (fl.structure === null) {
+        subRows.push(`<tr><td>${sn++}</td><td>${esc(c.package || 'Standard')} Full Package (Structure + Civil + Finishing)</td><td>${sqft(fl.area)}</td><td>${C.inrPlain(R.packageRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.amount)}</td></tr>`);
+      } else {
+        if (fl.structure > 0) subRows.push(`<tr><td>${sn++}</td><td>Structure Work</td><td>${sqft(fl.area)}</td><td>${C.inrPlain(R.structureRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.structure)}</td></tr>`);
+        if (fl.civil > 0) subRows.push(`<tr><td>${sn++}</td><td>Civil Work</td><td>${sqft(fl.area)}</td><td>${C.inrPlain(R.civilRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.civil)}</td></tr>`);
+        if (fl.finishing > 0) subRows.push(`<tr><td>${sn++}</td><td>${esc(finName)}</td><td>${sqft(fl.area)}</td><td>${C.inrPlain(R.finishingRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.finishing)}</td></tr>`);
+      }
+      return `<tr style="background:#edf2f6;font-weight:bold;color:var(--navy)"><td colspan="4">${esc(fl.name)} (${sqft(fl.area)})</td><td class="num">${C.inrPlain(fl.amount)}</td></tr>` + subRows.join('');
+    }).join('');
+    const extraHeads = c.heads.filter((h) => h.qtyText);
+    const extraBlock = extraHeads.length
+      ? `<tr style="background:#edf2f6;font-weight:bold;color:var(--navy)"><td colspan="4">Foundation &amp; Additional Works</td><td class="num">${C.inrPlain(c.extrasTotal)}</td></tr>` +
+        extraHeads.map((h) => `<tr><td>${sn++}</td><td>${esc(h.name)}</td><td>${esc(h.qtyText)}</td><td>${esc(h.rateText || '')}</td><td class="num">${C.inrPlain(h.amount)}</td></tr>`).join('')
+      : '';
+    add(`<h3>2. Floor-Wise Price Summary – ${ground ? 'Ground Floor Only' : c.configText}</h3>
+      <table><thead><tr><th>S.No.</th><th>Work Head</th><th>Area / Qty.</th><th>Rate</th><th class="num">Amount (₹)</th></tr></thead><tbody>${floorBlocks}${extraBlock}</tbody>
+      <tfoot><tr><th colspan="4" style="background:var(--navy)!important;color:#fff!important">TOTAL QUOTATION VALUE</th><th class="num" style="background:var(--navy)!important;color:#fff!important">${C.inrPlain(c.total)}</th></tr></tfoot></table>
       <p class="small">Amount in words: ${C.amountWords(c.total)}.<br>GST extra applicable. GST is not included in the above quotation value.</p>
       <p class="small">Boundary Wall (additional): ${rate(R.boundaryWallRate)} 10-inch-thick, 5-ft-high brick masonry wall including ordinary foundation, RCC columns, RCC tie beam, coping and cement plaster on both sides. Measurement will be on one face only: running length × 5-ft height. Boundary wall cost is excluded from the main quotation total.</p>`);
 
@@ -1694,7 +1710,8 @@ window.KE = window.KE || {};
       showTab('projects');
       handleHash();
     } catch (e) {
-      $('app').hidden = true; $('login').hidden = false;
+      console.error('BOOT ERROR:', e);
+      if (!KE.user) { $('app').hidden = true; $('login').hidden = false; }
     }
   }
   $('lgBtn').onclick = async () => {
