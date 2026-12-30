@@ -32,7 +32,7 @@ class InteriorController extends Controller
             ->pluck('estimate_no')
             ->map(fn ($no) => (int) substr($no, 7))
             ->max();
-        $next = max(1000, (int) $max) + 1;
+        $next = max(1022, (int) $max) + 1;
 
         $data['estimate_no'] = 'KI-INT-' . $next;
         $data['project_type'] = $data['project_type'] ?? 'Residential Interior';
