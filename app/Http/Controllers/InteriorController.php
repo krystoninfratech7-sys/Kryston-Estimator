@@ -51,6 +51,16 @@ class InteriorController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    public function nextNumber()
+    {
+        $max = InteriorEstimate::where('estimate_no', 'like', 'KI-INT-%')
+            ->pluck('estimate_no')
+            ->map(fn ($no) => (int) substr($no, 7))
+            ->max();
+
+        return response()->json(['estimate_no' => 'KI-INT-' . (max(1022, (int) $max) + 1)]);
+    }
+
     public function rates()
     {
         return response()->json(InteriorRate::orderBy('id')->get());

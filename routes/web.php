@@ -42,6 +42,7 @@ Route::prefix('api')->group(function () {
         Route::get('/stats', [DocumentController::class, 'stats']);
 
         Route::get('/interior/estimates', [InteriorController::class, 'index']);
+        Route::get('/interior/next-number', [InteriorController::class, 'nextNumber']);
         Route::post('/interior/estimates', [InteriorController::class, 'store']);
         Route::delete('/interior/estimates/{estimate}', [InteriorController::class, 'destroy']);
         Route::get('/interior/rates', [InteriorController::class, 'rates']);
