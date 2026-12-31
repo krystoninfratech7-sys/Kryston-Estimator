@@ -90,4 +90,20 @@ class InteriorController extends Controller
 
         return response()->json(['ok' => true]);
     }
+
+    public function getMeta()
+    {
+        $m = \App\Models\MasterSetting::find('interior_meta');
+        return response()->json($m ? $m->value_json : ['market_date' => '14-Dec-2026']);
+    }
+
+    public function saveMeta(Request $request)
+    {
+        $data = $request->validate(['market_date' => 'required|string|max:50']);
+        \App\Models\MasterSetting::updateOrCreate(
+            ['setting_key' => 'interior_meta'],
+            ['value_json' => $data, 'updated_by' => $request->user()->id]
+        );
+        return response()->json(['ok' => true]);
+    }
 }

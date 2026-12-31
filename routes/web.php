@@ -48,6 +48,8 @@ Route::prefix('api')->group(function () {
         Route::get('/interior/rates', [InteriorController::class, 'rates']);
         Route::put('/interior/rates', [InteriorController::class, 'saveRates']);
         Route::post('/interior/rates', [InteriorController::class, 'saveRates']);
+        Route::get('/interior/meta', [InteriorController::class, 'getMeta']);
+        Route::post('/interior/meta', [InteriorController::class, 'saveMeta']);
 
         Route::middleware(EnsureAdmin::class)->group(function () {
             Route::post('/projects/{project}/unlock', [ProjectController::class, 'unlock']);
