@@ -47,6 +47,7 @@ Route::prefix('api')->group(function () {
         Route::delete('/interior/estimates/{estimate}', [InteriorController::class, 'destroy']);
         Route::get('/interior/rates', [InteriorController::class, 'rates']);
         Route::put('/interior/rates', [InteriorController::class, 'saveRates']);
+        Route::post('/interior/rates', [InteriorController::class, 'saveRates']);
 
         Route::middleware(EnsureAdmin::class)->group(function () {
             Route::post('/projects/{project}/unlock', [ProjectController::class, 'unlock']);
