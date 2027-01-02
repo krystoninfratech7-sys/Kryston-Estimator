@@ -12,6 +12,8 @@ Route::get('/', function () {
     return view('estimator');
 });
 
+Route::redirect('/estimator', '/');
+
 Route::get('/interior', function () {
     return view('interior.index');
 })->middleware('auth');
