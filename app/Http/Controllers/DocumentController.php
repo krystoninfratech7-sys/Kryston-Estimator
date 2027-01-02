@@ -103,7 +103,24 @@ class DocumentController extends Controller
             return response()->json(['message' => 'You can only view documents you created.'], 403);
         }
 
-        return response()->json($document);
+        $document->load(['creator:id,username', 'project:id,client_name,client_mobile,site']);
+
+        return response()->json([
+            'id' => $document->id,
+            'project_id' => $document->project_id,
+            'type' => $document->doc_type,
+            'doc_type' => $document->doc_type,
+            'doc_no' => $document->doc_no,
+            'revision' => $document->revision,
+            'action' => $document->action,
+            'client_name' => $document->project?->client_name ?? '',
+            'client_mobile' => $document->project?->client_mobile ?? '',
+            'site' => $document->project?->site ?? '',
+            'html' => $document->html_snapshot,
+            'html_snapshot' => $document->html_snapshot,
+            'created_by' => $document->creator?->username ?? '',
+            'created_at' => $document->created_at?->format('Y-m-d H:i:s'),
+        ]);
     }
 
     public function destroy(Request $request, Document $document)

@@ -183,6 +183,9 @@ class ProjectController extends Controller
         $date = $p->created_at?->format('Y-m-d') ?? date('Y-m-d');
         $arr['estimate_date'] = $date;
         $arr['date'] = $date;
+        $arr['quotation_no'] = $p->estimate_no;
+        $arr['workorder_no'] = $p->estimate_no;
+        $arr['boq_no'] = $p->estimate_no;
         $arr['config'] = [
             'levels' => $p->levels,
             'mode' => $p->mode,
