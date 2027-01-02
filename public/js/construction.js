@@ -870,7 +870,7 @@ window.KE = window.KE || {};
     const row = (a, b, c2, d) => `<tr><td>${a}</td><td>${b}</td><td>${c2}</td><td>${d}</td></tr>`;
     add(`<div class="doctitle">Construction Work Quotation</div>
       <table class="meta">
-        ${row('Estimate No.', esc(f.quotation_no || f.estimate_no || '(assigned on save)'), 'Date', fill(22, KE.fmtDateLong(f.quote_date || f.estimate_date || f.date || new Date().toISOString().slice(0, 10))))}
+        ${row('Estimate No.', esc(f.quotation_no || f.estimate_no || '(assigned on save)'), 'Date', `<span class="fill" contenteditable="true">${esc(KE.fmtDateLong(f.quote_date || f.estimate_date || f.date || new Date().toISOString().slice(0, 10)))}</span>`)}
         ${row('Client', esc(f.client_name), 'Mobile', esc(f.client_mobile))}
         ${f.client_address ? `<tr><td>Client Address</td><td colspan="3">${esc(f.client_address)}</td></tr>` : ''}
         ${row('Project', esc(f.project_type), 'Location', esc(f.site))}
