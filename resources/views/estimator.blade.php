@@ -122,7 +122,7 @@
   <div class="scroll"><table><thead id="stHead"></thead><tbody id="stRows"></tbody></table></div>
   <div class="actions" id="docTypeBtns"><button data-dt="estimate">Estimates</button><button data-dt="quotation">Quotations</button><button data-dt="workorder">Work Orders</button><button data-dt="boq">BOQs</button>
     <select id="docBy" hidden style="max-width:200px;margin-left:auto"><option value="">All staff</option></select><input id="docSearch" placeholder="Search client, mobile, site or document no." style="max-width:340px"></div>
-  <div class="scroll"><table><thead><tr><th>Document No.</th><th>Client</th><th>Site</th><th>Rev.</th><th>Saved / Printed</th><th>By</th><th>Date &amp; Time</th><th></th></tr></thead><tbody id="docRows"></tbody></table></div></div></section>
+  <div class="scroll"><table><thead><tr><th>Document No.</th><th>Client</th><th>Site</th><th>Rev.</th><th>Saved / Printed</th><th>By</th><th>Date &amp; Time</th><th></th></tr></thead><tbody id="docRows"></tbody></table></div><div id="docPager" class="actions" style="justify-content:flex-end;margin-top:8px"></div></div></section>
 <section id="docviewer" class="tab"><div class="panel noprint"><h1 id="dvTitle">Document</h1><div class="actions"><button class="secondary" id="dvBack">Back to Documents</button><button id="dvPrint">Print</button></div></div>
   <iframe id="docFrame" sandbox="allow-same-origin allow-modals" title="Saved document"></iframe></section>
 

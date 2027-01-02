@@ -42,7 +42,10 @@ class DocumentController extends Controller
             });
         }
 
-        return response()->json($query->get()->map(fn ($d) => [
+        $perPage = min(100, max(10, (int) $request->query('per_page', 25)));
+        $paginator = $query->paginate($perPage);
+
+        $items = $paginator->getCollection()->map(fn ($d) => [
             'id' => $d->id,
             'project_id' => $d->project_id,
             'doc_type' => $d->doc_type,
@@ -55,7 +58,14 @@ class DocumentController extends Controller
             'created_by' => $d->creator?->username ?? (string) $d->created_by,
             'at' => $d->created_at?->format('Y-m-d H:i:s'),
             'created_at' => $d->created_at?->format('Y-m-d H:i:s'),
-        ]));
+        ]);
+
+        return response()->json([
+            'data' => $items,
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'total' => $paginator->total(),
+        ]);
     }
 
     public function store(Request $request, ?\App\Models\Project $project = null)

@@ -1689,15 +1689,26 @@ window.KE = window.KE || {};
   };
 
   /* ---- Documents tab (section-wise) ---- */
-  var docType = 'quotation', docTimer;
+  var docType = 'quotation', docPage = 1, docTimer;
   const TYPE_LABEL = { estimate: 'Estimate', quotation: 'Quotation', workorder: 'Work Order / Agreement', boq: 'BOQ' };
   const when = (s) => new Date(String(s).replace(' ', 'T') + 'Z').toLocaleString('en-IN');
-  document.querySelectorAll('#docTypeBtns [data-dt]').forEach((b) => b.addEventListener('click', () => { docType = b.dataset.dt; loadDocs(); }));
-  $('docSearch').addEventListener('input', () => { clearTimeout(docTimer); docTimer = setTimeout(loadDocs, 250); });
+  document.querySelectorAll('#docTypeBtns [data-dt]').forEach((b) => b.addEventListener('click', () => { docType = b.dataset.dt; docPage = 1; loadDocs(); }));
+  $('docSearch').addEventListener('input', () => { clearTimeout(docTimer); docTimer = setTimeout(() => { docPage = 1; loadDocs(); }, 250); });
   async function loadDocs() {
     document.querySelectorAll('#docTypeBtns [data-dt]').forEach((b) => b.classList.toggle('active', b.dataset.dt === docType));
     loadStats();
-    const rows = await KE.api.get('/api/documents?type=' + docType + '&q=' + encodeURIComponent($('docSearch').value.trim()) + '&by=' + encodeURIComponent($('docBy').value));
+    const res = await KE.api.get('/api/documents?type=' + docType + '&page=' + docPage + '&q=' + encodeURIComponent($('docSearch').value.trim()) + '&by=' + encodeURIComponent($('docBy').value));
+    const rows = Array.isArray(res) ? res : (res.data || []);
+    const pager = $('docPager');
+    if (pager) {
+      if (!Array.isArray(res) && res.last_page > 1) {
+        pager.innerHTML = `<button class="small secondary" id="docPrev" ${res.current_page <= 1 ? 'disabled' : ''}>Prev</button><span class="hint" style="margin:0 8px">Page ${res.current_page} of ${res.last_page} (${res.total} total)</span><button class="small secondary" id="docNext" ${res.current_page >= res.last_page ? 'disabled' : ''}>Next</button>`;
+        $('docPrev').onclick = () => { if (docPage > 1) { docPage--; loadDocs(); } };
+        $('docNext').onclick = () => { if (docPage < res.last_page) { docPage++; loadDocs(); } };
+      } else {
+        pager.innerHTML = !Array.isArray(res) && res.total ? `<span class="hint">${res.total} document(s)</span>` : '';
+      }
+    }
     $('docRows').innerHTML = rows.map((d) => `<tr><td><b>${esc(d.doc_no)}</b></td><td>${esc(d.client_name)}<br><span class="hint">${esc(d.client_mobile)}</span></td><td>${esc(d.site)}</td>
       <td>${String(d.revision).padStart(2, '0')}</td><td>${d.action === 'print' ? 'Printed' : 'Saved'}</td><td>${esc(d.created_by)}</td><td>${when(d.created_at)}</td>
       <td><button class="small" data-view="${d.id}">View / Print</button></td></tr>`).join('') ||
