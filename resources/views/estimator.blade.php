@@ -35,6 +35,9 @@ td input,td textarea{border:0;border-bottom:1px dotted #999;border-radius:0;padd
 .chip.approved{background:#d8f1dc;color:#1c6b2a}.chip.draft{background:#fff1c9;color:#7a5a00}
 .ck{width:auto;margin-right:3px}
 .floorgrid td{text-align:center}.floorgrid td:first-child{text-align:left}.floorgrid input[type=checkbox]{width:auto}
+.floorgrid .work-cell{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.floorgrid .work-cell input[type=number]{width:76px;padding:3px 5px;text-align:right;font-size:12px}
+.floorgrid .work-cell input[type=number]:disabled{opacity:.45;background:#f5f5f5}
 .err{color:#a32121;font-weight:bold;margin:6px 0}
 .loginbox{max-width:360px;margin:12vh auto;background:#fff;border:1px solid #ddd;border-radius:8px;padding:24px;text-align:center}
 .loginbox img{width:230px;margin-bottom:10px}.loginbox input{margin:6px 0}
@@ -388,13 +391,24 @@ input.fill{border:0;border-bottom:1px dotted #555;border-radius:0;background:tra
     const src = Array.isArray(cfg.floors) ? cfg.floors : [];
     const out = [];
     for (let i = 0; i < levels; i++) {
-      if (cfg.mode === 'custom') {
-        const f = src[i] || {};
-        out.push({ name: floorName(i), area: Math.max(0, num(f.area)), st: f.st !== false, ci: f.ci !== false, fi: f.fi !== false });
-      } else {
-        const quick = cfg.mode === 'quick';
-        out.push({ name: floorName(i), area: Math.max(0, num(cfg.floorArea)), st: quick || w.st !== false, ci: quick || w.ci !== false, fi: quick || w.fi !== false });
-      }
+      const f = src[i] || {};
+      const quick = cfg.mode === 'quick';
+      const custom = cfg.mode === 'custom';
+      const baseArea = custom
+        ? Math.max(0, num(f.area))
+        : Math.max(0, f.area != null && f.area !== '' ? num(f.area) : num(cfg.floorArea));
+      const st = f.st !== undefined ? f.st !== false : (custom ? true : (quick || w.st !== false));
+      const ci = f.ci !== undefined ? f.ci !== false : (custom ? true : (quick || w.ci !== false));
+      const fi = f.fi !== undefined ? f.fi !== false : (custom ? true : (quick || w.fi !== false));
+      const workArea = (active, raw) => active ? Math.max(0, raw != null && raw !== '' ? num(raw) : baseArea) : 0;
+      out.push({
+        name: floorName(i),
+        area: baseArea,
+        st, ci, fi,
+        stArea: workArea(st, f.stArea),
+        ciArea: workArea(ci, f.ciArea),
+        fiArea: workArea(fi, f.fiArea),
+      });
     }
     return out;
   }
@@ -420,7 +434,7 @@ input.fill{border:0;border-bottom:1px dotted #555;border-radius:0;background:tra
 
     const rows = floors.map((f) => {
       if (byPackage) return { ...f, structure: null, civil: null, finishing: null, amount: f.area * pkgRate };
-      const structure = f.st ? f.area * R.st : 0, civil = f.ci ? f.area * R.ci : 0, finishing = f.fi ? f.area * R.fi : 0;
+      const structure = f.st ? f.stArea * R.st : 0, civil = f.ci ? f.ciArea * R.ci : 0, finishing = f.fi ? f.fiArea * R.fi : 0;
       return { ...f, structure, civil, finishing, amount: structure + civil + finishing };
     });
     const construction = rows.reduce((s, r) => s + r.amount, 0);
@@ -432,7 +446,7 @@ input.fill{border:0;border-bottom:1px dotted #555;border-radius:0;background:tra
     } else {
       const defs = [['st', 'Structure Work', R.st, 'structure'], ['ci', 'Civil Work', R.ci, 'civil'], ['fi', pkg + ' Finishing Work', R.fi, 'finishing']];
       defs.forEach(([k, name, rate, amt]) => {
-        const a = floors.reduce((s, f) => s + (f[k] ? f.area : 0), 0);
+        const a = floors.reduce((s, f) => s + (f[k] ? f[k + 'Area'] : 0), 0);
         if (a > 0) heads.push({ name, area: a, rate, amount: rows.reduce((s, r) => s + r[amt], 0) });
       });
     }
@@ -722,9 +736,9 @@ window.KE = window.KE || {};
     $(headId).innerHTML = '<tr>' + head.map((h, i) => `<th class="${i ? 'num' : ''}">${h}</th>`).join('') + '</tr>';
     const dash = '—';
     const body = c.floors.map((f) => {
-      if (!f.area) return `<tr><td>${f.name}</td><td class="num">${dash}</td>${head.slice(2).map(() => `<td class="num">${dash}</td>`).join('')}</tr>`;
+      if (!f.area && !f.stArea && !f.ciArea && !f.fiArea) return `<tr><td>${f.name}</td><td class="num">${dash}</td>${head.slice(2).map(() => `<td class="num">${dash}</td>`).join('')}</tr>`;
       if (c.byPackage) return `<tr><td>${f.name}</td><td class="num">${C.inrPlain(f.area)}</td><td class="num">${C.inr(c.pkgRate)}/sq.ft.</td><td class="num">${C.inrPlain(f.amount)}</td></tr>`;
-      return `<tr><td>${f.name}</td><td class="num">${C.inrPlain(f.area)}</td><td class="num">${f.st ? C.inrPlain(f.structure) : dash}</td><td class="num">${f.ci ? C.inrPlain(f.civil) : dash}</td><td class="num">${f.fi ? C.inrPlain(f.finishing) : dash}</td><td class="num">${C.inrPlain(f.amount)}</td></tr>`;
+      return `<tr><td>${f.name}</td><td class="num">${C.inrPlain(f.area)}</td><td class="num">${f.st && f.stArea > 0 ? C.inrPlain(f.structure) : dash}</td><td class="num">${f.ci && f.ciArea > 0 ? C.inrPlain(f.civil) : dash}</td><td class="num">${f.fi && f.fiArea > 0 ? C.inrPlain(f.finishing) : dash}</td><td class="num">${C.inrPlain(f.amount)}</td></tr>`;
     });
     c.extras.forEach((l) => {
       const cells = c.byPackage ? `<td class="num">${l.rateText}</td>` : `<td class="num">${dash}</td><td class="num">${dash}</td><td class="num">${dash}</td>`;
@@ -1866,20 +1880,41 @@ window.KE = window.KE || {};
     const body = $('floorRows');
     if (!body.dataset.sig || body.dataset.sig !== cfg.levels + cfg.mode + lockedNow) {
       body.dataset.sig = cfg.levels + cfg.mode + lockedNow;
-      const area = false;
-      const worksOff = false;
-      body.innerHTML = eff.map((fl, i) => `<tr><td>${fl.name}</td><td><input type="number" min="0" data-fl="${i}" data-k="area" ${area || lockedNow ? 'disabled' : ''}></td>` +
-        ['st', 'ci', 'fi'].map((k) => `<td><input type="checkbox" data-fl="${i}" data-k="${k}" ${worksOff || lockedNow ? 'disabled' : ''}></td>`).join('') + `<td class="num" id="flAmt${i}"></td></tr>`).join('');
+      body.innerHTML = eff.map((fl, i) => `<tr><td>${fl.name}</td><td><input type="number" min="0" data-fl="${i}" data-k="area" ${lockedNow ? 'disabled' : ''}></td>` +
+        ['st', 'ci', 'fi'].map((k) => `<td><div class="work-cell"><input type="checkbox" data-fl="${i}" data-k="${k}" ${lockedNow ? 'disabled' : ''}><input type="number" min="0" data-fl="${i}" data-k="${k}Area" placeholder="${fl.area || 0}" title="Custom area (sq.ft.) — leave blank to use floor area" ${lockedNow ? 'disabled' : ''}></div></td>`).join('') + `<td class="num" id="flAmt${i}"></td></tr>`).join('');
       body.querySelectorAll('input').forEach((el) => el.addEventListener('input', () => {
-        const fl = cfg.floors[+el.dataset.fl];
-        if (el.type === 'checkbox') fl[el.dataset.k] = el.checked; else fl[el.dataset.k] = Number(el.value) || 0;
+        if (!Array.isArray(cfg.floors)) cfg.floors = [];
+        const idx = +el.dataset.fl;
+        if (!cfg.floors[idx]) cfg.floors[idx] = {};
+        const fl = cfg.floors[idx];
+        const k = el.dataset.k;
+        if (el.type === 'checkbox') fl[k] = el.checked;
+        else if (k.endsWith('Area')) {
+          if (el.value === '') delete fl[k];
+          else fl[k] = Math.max(0, Number(el.value) || 0);
+        } else {
+          fl[k] = Math.max(0, Number(el.value) || 0);
+        }
         changed();
       }));
     }
     body.querySelectorAll('input').forEach((el) => {
-      const fl = eff[+el.dataset.fl];
-      if (el.type === 'checkbox') el.checked = !!fl[el.dataset.k];
-      else if (el !== document.activeElement) el.value = fl.area;
+      const idx = +el.dataset.fl;
+      const fl = eff[idx];
+      const rawFl = (cfg.floors && cfg.floors[idx]) || {};
+      const k = el.dataset.k;
+      if (el.type === 'checkbox') {
+        el.checked = !!fl[k];
+      } else if (k.endsWith('Area')) {
+        const wk = k.slice(0, 2);
+        el.placeholder = fl.area || 0;
+        el.disabled = lockedNow || !fl[wk];
+        if (el !== document.activeElement) {
+          el.value = rawFl[k] != null && rawFl[k] !== '' ? rawFl[k] : '';
+        }
+      } else if (el !== document.activeElement) {
+        el.value = fl.area;
+      }
     });
     calc.floors.forEach((r, i) => { const c = $('flAmt' + i); if (c) c.textContent = C.inr(r.amount); });
     $('sumArea').textContent = C.inrPlain(calc.area) + ' sq.ft.';
