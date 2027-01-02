@@ -21,7 +21,7 @@ class AdminController extends Controller
             return response()->json(['message' => 'Invalid master setting key.'], 404);
         }
 
-        $value = $request->all();
+        $value = $request->except(['_token', '_method']);
         MasterSetting::updateOrCreate(
             ['setting_key' => $key],
             ['value_json' => $value, 'updated_by' => $request->user()->id]
@@ -88,8 +88,14 @@ class AdminController extends Controller
         $data = $request->validate([
             'role' => 'sometimes|in:admin,staff',
             'is_active' => 'sometimes|boolean',
+            'active' => 'sometimes|boolean',
             'password' => 'sometimes|string|min:8',
         ]);
+
+        if (array_key_exists('active', $data) && !array_key_exists('is_active', $data)) {
+            $data['is_active'] = (bool) $data['active'];
+        }
+        unset($data['active']);
 
         if (isset($data['password'])) {
             $data['password'] = Hash::make($data['password']);

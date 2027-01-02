@@ -31,6 +31,17 @@ class DocumentController extends Controller
             $query->whereYear('created_at', now()->year)->whereMonth('created_at', now()->month);
         }
 
+        if ($q = trim((string) $request->query('q', ''))) {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('doc_no', 'like', "%{$q}%")
+                    ->orWhereHas('project', function ($pq) use ($q) {
+                        $pq->where('client_name', 'like', "%{$q}%")
+                            ->orWhere('client_mobile', 'like', "%{$q}%")
+                            ->orWhere('site', 'like', "%{$q}%");
+                    });
+            });
+        }
+
         return response()->json($query->get()->map(fn ($d) => [
             'id' => $d->id,
             'project_id' => $d->project_id,

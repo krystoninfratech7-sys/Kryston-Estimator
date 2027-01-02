@@ -57,6 +57,9 @@ class ProjectController extends Controller
 
     public function update(Request $request, Project $project)
     {
+        if ($request->user()->role !== 'admin' && $project->created_by !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
         if ($project->status === 'approved') {
             return response()->json(['message' => 'Approved projects are locked. Ask an Admin to unlock for revision.'], 422);
         }
@@ -76,6 +79,9 @@ class ProjectController extends Controller
 
     public function approve(Request $request, Project $project)
     {
+        if ($request->user()->role !== 'admin' && $project->created_by !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden'], 403);
+        }
         if ($project->status === 'approved') {
             return response()->json(['message' => 'Project is already approved.'], 422);
         }

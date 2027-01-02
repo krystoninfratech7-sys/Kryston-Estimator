@@ -62,13 +62,19 @@ class AuthController extends Controller
         }
 
         return response()->json([
-            'user' => $this->formatUser($user),
+            'user' => array_merge($this->formatUser($user), [
+                'is_sso' => (bool) $request->session()->get('sso_login', false),
+            ]),
             'master' => $settings,
         ]);
     }
 
     public function changePassword(Request $request)
     {
+        if ($request->session()->get('sso_login', false)) {
+            return response()->json(['message' => 'Password changes are managed by your CRM for SSO users.'], 403);
+        }
+
         $data = $request->validate([
             'current_password' => 'required|string',
             'new_password' => 'required|string|min:8',
@@ -107,7 +113,7 @@ class AuthController extends Controller
 
     public function sso(\Illuminate\Http\Request $request)
     {
-        $secret = (string) env('ESTIMATOR_SSO_SECRET', '');
+        $secret = (string) (config('services.estimator.sso_secret') ?? env('ESTIMATOR_SSO_SECRET', ''));
         $token = (string) $request->query('token', '');
         if ($secret === '' || !str_contains($token, '.')) {
             abort(403, 'Invalid SSO token');
@@ -142,6 +148,7 @@ class AuthController extends Controller
 
         \Illuminate\Support\Facades\Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->put('sso_login', true);
 
         return redirect('/');
     }

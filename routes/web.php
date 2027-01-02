@@ -46,12 +46,12 @@ Route::prefix('api')->group(function () {
         Route::post('/interior/estimates', [InteriorController::class, 'store']);
         Route::delete('/interior/estimates/{estimate}', [InteriorController::class, 'destroy']);
         Route::get('/interior/rates', [InteriorController::class, 'rates']);
-        Route::put('/interior/rates', [InteriorController::class, 'saveRates']);
-        Route::post('/interior/rates', [InteriorController::class, 'saveRates']);
         Route::get('/interior/meta', [InteriorController::class, 'getMeta']);
-        Route::post('/interior/meta', [InteriorController::class, 'saveMeta']);
 
         Route::middleware(EnsureAdmin::class)->group(function () {
+            Route::put('/interior/rates', [InteriorController::class, 'saveRates']);
+            Route::post('/interior/rates', [InteriorController::class, 'saveRates']);
+            Route::post('/interior/meta', [InteriorController::class, 'saveMeta']);
             Route::post('/projects/{project}/unlock', [ProjectController::class, 'unlock']);
             Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
             Route::put('/admin/master/{key}', [AdminController::class, 'updateMaster']);

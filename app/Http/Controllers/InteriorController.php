@@ -10,11 +10,12 @@ class InteriorController extends Controller
 {
     public function index(Request $request)
     {
-        $rows = InteriorEstimate::where('created_by', $request->user()->id)
-            ->orderByDesc('updated_at')
-            ->get();
+        $query = InteriorEstimate::orderByDesc('updated_at');
+        if ($request->user()->role !== 'admin') {
+            $query->where('created_by', $request->user()->id);
+        }
 
-        return response()->json($rows);
+        return response()->json($query->get());
     }
 
     public function store(Request $request)
@@ -44,7 +45,7 @@ class InteriorController extends Controller
 
     public function destroy(Request $request, InteriorEstimate $estimate)
     {
-        if ($estimate->created_by !== $request->user()->id) {
+        if ($request->user()->role !== 'admin' && $estimate->created_by !== $request->user()->id) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
         $estimate->delete();
@@ -77,16 +78,18 @@ class InteriorController extends Controller
             'items.*.labour_rate' => 'nullable|numeric|min:0',
         ])['items'];
 
-        InteriorRate::truncate();
-        foreach ($items as $item) {
-            InteriorRate::create([
-                'category' => $item['category'] ?? 'General',
-                'item_name' => $item['item_name'],
-                'unit' => $item['unit'] ?? 'Sq.ft.',
-                'material_rate' => $item['material_rate'] ?? 0,
-                'labour_rate' => $item['labour_rate'] ?? 0,
-            ]);
-        }
+        \Illuminate\Support\Facades\DB::transaction(function () use ($items) {
+            InteriorRate::query()->delete();
+            foreach ($items as $item) {
+                InteriorRate::create([
+                    'category' => $item['category'] ?? 'General',
+                    'item_name' => $item['item_name'],
+                    'unit' => $item['unit'] ?? 'Sq.ft.',
+                    'material_rate' => $item['material_rate'] ?? 0,
+                    'labour_rate' => $item['labour_rate'] ?? 0,
+                ]);
+            }
+        });
 
         return response()->json(['ok' => true]);
     }
