@@ -146,5 +146,5 @@
 
 
 
-<script src="/js/construction.js?v=1798885996941" defer></script>
+<script src="/js/construction.js?v={{ filemtime(public_path('js/construction.js')) }}" defer></script>
 </body></html>
