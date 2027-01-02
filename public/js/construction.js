@@ -863,9 +863,9 @@ window.KE = window.KE || {};
       if (fl.structure === null) {
         subRows.push(`<tr><td>${sn++}</td><td>${esc(c.package || 'Standard')} Full Package (Structure + Civil + Finishing)</td><td>${sqft(fl.area)}</td><td>${C.inrPlain(R.packageRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.amount)}</td></tr>`);
       } else {
-        if (fl.structure > 0) subRows.push(`<tr><td>${sn++}</td><td>Structure Work</td><td>${sqft(fl.area)}</td><td>${C.inrPlain(R.structureRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.structure)}</td></tr>`);
-        if (fl.civil > 0) subRows.push(`<tr><td>${sn++}</td><td>Civil Work</td><td>${sqft(fl.area)}</td><td>${C.inrPlain(R.civilRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.civil)}</td></tr>`);
-        if (fl.finishing > 0) subRows.push(`<tr><td>${sn++}</td><td>${esc(finName)}</td><td>${sqft(fl.area)}</td><td>${C.inrPlain(R.finishingRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.finishing)}</td></tr>`);
+        if (fl.structure > 0) subRows.push(`<tr><td>${sn++}</td><td>Structure Work</td><td>${sqft(fl.stArea ?? fl.area)}</td><td>${C.inrPlain(R.structureRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.structure)}</td></tr>`);
+        if (fl.civil > 0) subRows.push(`<tr><td>${sn++}</td><td>Civil Work</td><td>${sqft(fl.ciArea ?? fl.area)}</td><td>${C.inrPlain(R.civilRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.civil)}</td></tr>`);
+        if (fl.finishing > 0) subRows.push(`<tr><td>${sn++}</td><td>${esc(finName)}</td><td>${sqft(fl.fiArea ?? fl.area)}</td><td>${C.inrPlain(R.finishingRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.finishing)}</td></tr>`);
       }
       return `<tr style="background:#edf2f6;font-weight:bold;color:var(--navy)"><td colspan="4">${esc(fl.name)} (${sqft(fl.area)})</td><td class="num">${C.inrPlain(fl.amount)}</td></tr>` + subRows.join('');
     }).join('');
