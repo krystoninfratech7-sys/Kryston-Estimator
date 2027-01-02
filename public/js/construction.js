@@ -343,7 +343,7 @@ window.KE = window.KE || {};
     KE.bind = {
       client: f.client_name, mobile: f.client_mobile, clientAddress: f.client_address, site: f.site, projectType: f.project_type, package: f.package,
       refEst: f.estimate_no || pending, refQuote: f.quotation_no || pending, refWO: f.workorder_no || pending, refBOQ: f.boq_no || pending,
-      date: KE.fmtDateLong(f.quote_date), revisionText: String(f.revision || 0).padStart(2, '0'),
+      date: KE.fmtDateLong(f.quote_date || f.estimate_date || f.date || new Date().toISOString().slice(0, 10)), revisionText: String(f.revision || 0).padStart(2, '0'),
       configText: calc.configText, areaText: C.inrPlain(calc.area) + ' sq.ft.',
       configArea: calc.configText + ' / ' + C.inrPlain(calc.area) + ' sq.ft.',
       totalText: C.inr(calc.total), totalWords: C.amountWords(calc.total),
@@ -397,9 +397,29 @@ window.KE = window.KE || {};
   KE.floorTable = floorTable;
 
   function priceRows(id) {
-    $(id).innerHTML = KE.calc.heads.map((h, i) =>
-      `<tr><td>${i + 1}</td><td>${esc(h.name)}</td><td class="num">${h.qtyText || C.inrPlain(h.area) + ' sq.ft.'}</td><td class="num">${h.rateText || C.inrPlain(h.rate) + '/sq.ft.'}</td><td class="num">${C.inrPlain(h.amount)}</td></tr>`).join('')
-      || '<tr><td colspan="5" class="center">No work selected</td></tr>';
+    const c = KE.calc, m = KE.activeMaster(), R = m.rates || {};
+    const pkg = (KE.form && KE.form.package) || 'Standard';
+    const finRate = C.finishingRate(R, pkg);
+    const pkgRate = C.packageRate(R, pkg);
+    let sn = 1;
+    const floorHtml = (c.floors || []).map((fl) => {
+      const sub = [];
+      if (fl.structure === null) {
+        sub.push(`<tr><td>${sn++}</td><td>${esc(pkg)} Full Package (Structure + Civil + Finishing)</td><td class="num">${C.inrPlain(fl.area)} sq.ft.</td><td class="num">${C.inrPlain(pkgRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.amount)}</td></tr>`);
+      } else {
+        if (fl.structure > 0) sub.push(`<tr><td>${sn++}</td><td>Structure Work</td><td class="num">${C.inrPlain(fl.stArea ?? fl.area)} sq.ft.</td><td class="num">${C.inrPlain(R.structureRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.structure)}</td></tr>`);
+        if (fl.civil > 0) sub.push(`<tr><td>${sn++}</td><td>Civil Work</td><td class="num">${C.inrPlain(fl.ciArea ?? fl.area)} sq.ft.</td><td class="num">${C.inrPlain(R.civilRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.civil)}</td></tr>`);
+        if (fl.finishing > 0) sub.push(`<tr><td>${sn++}</td><td>${esc(pkg)} Finishing Work</td><td class="num">${C.inrPlain(fl.fiArea ?? fl.area)} sq.ft.</td><td class="num">${C.inrPlain(finRate)}/sq.ft.</td><td class="num">${C.inrPlain(fl.finishing)}</td></tr>`);
+      }
+      if (!sub.length) return '';
+      return `<tr style="background:#edf2f6;font-weight:bold;color:var(--navy)"><td colspan="4">${esc(fl.name)} (${C.inrPlain(fl.area)} sq.ft.)</td><td class="num">${C.inrPlain(fl.amount)}</td></tr>` + sub.join('');
+    }).join('');
+    const extraHeads = (c.heads || []).filter((h) => h.qtyText);
+    const extraHtml = extraHeads.length
+      ? `<tr style="background:#edf2f6;font-weight:bold;color:var(--navy)"><td colspan="4">Foundation &amp; Additional Works</td><td class="num">${C.inrPlain(c.extrasTotal)}</td></tr>` +
+        extraHeads.map((h) => `<tr><td>${sn++}</td><td>${esc(h.name)}</td><td class="num">${esc(h.qtyText)}</td><td class="num">${esc(h.rateText || '')}</td><td class="num">${C.inrPlain(h.amount)}</td></tr>`).join('')
+      : '';
+    $(id).innerHTML = (floorHtml + extraHtml) || '<tr><td colspan="5" class="center">No work selected</td></tr>';
   }
 
   function specTable(pkg) {
@@ -845,7 +865,7 @@ window.KE = window.KE || {};
     const row = (a, b, c2, d) => `<tr><td>${a}</td><td>${b}</td><td>${c2}</td><td>${d}</td></tr>`;
     add(`<div class="doctitle">Construction Work Quotation</div>
       <table class="meta">
-        ${row('Estimate No.', esc(f.quotation_no || '(assigned on save)'), 'Date', esc(KE.fmtDateLong(f.quote_date)))}
+        ${row('Estimate No.', esc(f.quotation_no || f.estimate_no || '(assigned on save)'), 'Date', fill(22, KE.fmtDateLong(f.quote_date || f.estimate_date || f.date || new Date().toISOString().slice(0, 10))))}
         ${row('Client', esc(f.client_name), 'Mobile', esc(f.client_mobile))}
         ${f.client_address ? `<tr><td>Client Address</td><td colspan="3">${esc(f.client_address)}</td></tr>` : ''}
         ${row('Project', esc(f.project_type), 'Location', esc(f.site))}
