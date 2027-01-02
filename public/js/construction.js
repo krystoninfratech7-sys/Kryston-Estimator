@@ -1750,7 +1750,8 @@ window.KE = window.KE || {};
     const d = await KE.api.get('/api/documents/' + id);
     $('dvTitle').textContent = TYPE_LABEL[d.type] + ' ' + d.doc_no + ' – ' + d.client_name + ' (' + (d.action === 'print' ? 'printed' : 'saved') + ' ' + when(d.created_at) + ')';
     const f = $('docFrame');
-    f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/css/app.css"><style>body{background:#dfe3e7;margin:0}</style></head><body><div class="document">' + d.html + '</div></body></html>';
+    const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((el) => el.outerHTML).join('');
+    f.srcdoc = '<!doctype html><html><head><meta charset="utf-8">' + styles + '<style>body{background:#dfe3e7;margin:0}</style></head><body><div class="document">' + d.html + '</div></body></html>';
     f.onload = () => { f.style.height = (f.contentDocument.documentElement.scrollHeight + 10) + 'px'; };
     showTab('docviewer');
   }
