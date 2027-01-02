@@ -182,6 +182,7 @@ class ProjectController extends Controller
         $arr = $p->toArray();
         $date = $p->created_at?->format('Y-m-d') ?? date('Y-m-d');
         $arr['estimate_date'] = $date;
+        $arr['quote_date'] = $date;
         $arr['date'] = $date;
         $arr['quotation_no'] = $p->estimate_no;
         $arr['workorder_no'] = $p->estimate_no;
