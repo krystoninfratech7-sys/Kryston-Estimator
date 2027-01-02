@@ -1413,10 +1413,21 @@ window.KE = window.KE || {};
   };
 
   /* ------------------------------------------------------------- projects list */
-  let searchTimer;
-  $('projSearch').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadProjects, 250); });
+  let searchTimer, projPage = 1;
+  $('projSearch').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { projPage = 1; loadProjects(); }, 250); });
   async function loadProjects() {
-    const rows = await KE.api.get('/api/projects?q=' + encodeURIComponent($('projSearch').value.trim()));
+    const res = await KE.api.get('/api/projects?page=' + projPage + '&q=' + encodeURIComponent($('projSearch').value.trim()));
+    const rows = Array.isArray(res) ? res : (res.data || []);
+    const pager = $('projPager');
+    if (pager) {
+      if (!Array.isArray(res) && res.last_page > 1) {
+        pager.innerHTML = `<button class="small secondary" id="projPrev" ${res.current_page <= 1 ? 'disabled' : ''}>Prev</button><span class="hint" style="margin:0 8px">Page ${res.current_page} of ${res.last_page} (${res.total} total)</span><button class="small secondary" id="projNext" ${res.current_page >= res.last_page ? 'disabled' : ''}>Next</button>`;
+        $('projPrev').onclick = () => { if (projPage > 1) { projPage--; loadProjects(); } };
+        $('projNext').onclick = () => { if (projPage < res.last_page) { projPage++; loadProjects(); } };
+      } else {
+        pager.innerHTML = !Array.isArray(res) ? `<span class="hint">${res.total || 0} project(s)</span>` : '';
+      }
+    }
     $('projRows').innerHTML = rows.map((p) => `<tr><td><b>${esc(p.estimate_no)}</b></td><td>${KE.fmtDate(p.quote_date)}</td><td>${esc(p.client_name)}<br><span class="hint">${esc(p.client_mobile)}</span></td><td>${esc(p.site)}</td>
       <td>${C.configText(p.config.levels)} · ${esc(p.package)}</td><td class="num">${C.inrPlain(p.totals.area)}</td><td class="num">${C.inrPlain(p.totals.total)}</td>
       <td><span class="chip ${p.status}">${p.status === 'approved' ? 'Approved' : 'Draft'}${p.revision ? ' · Rev ' + String(p.revision).padStart(2, '0') : ''}</span></td><td>${esc(p.created_by)}</td>

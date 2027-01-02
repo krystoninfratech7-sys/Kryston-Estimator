@@ -10,7 +10,7 @@ class ProjectController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Project::with('creator:id,username')->orderByDesc('updated_at');
+        $query = Project::with('creator:id,username')->orderByDesc('created_at')->orderByDesc('id');
 
         if ($search = trim((string) $request->query('q', ''))) {
             $query->where(function ($q) use ($search) {
@@ -21,7 +21,15 @@ class ProjectController extends Controller
             });
         }
 
-        return response()->json($query->get()->map(fn ($p) => $this->formatProject($p)));
+        $perPage = min(100, max(10, (int) $request->query('per_page', 25)));
+        $paginator = $query->paginate($perPage);
+
+        return response()->json([
+            'data' => $paginator->getCollection()->map(fn ($p) => $this->formatProject($p)),
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'total' => $paginator->total(),
+        ]);
     }
 
     public function store(Request $request)

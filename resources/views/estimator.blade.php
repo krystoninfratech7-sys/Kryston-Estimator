@@ -44,7 +44,7 @@
 <section id="projects" class="tab"><div class="panel">
   <h1>Projects</h1>
   <div class="actions"><input id="projSearch" placeholder="Search by client, estimate no., mobile or site" style="max-width:380px"><button id="newProjectBtn">+ New Project</button></div>
-  <div class="scroll"><table><thead><tr><th>Estimate No.</th><th>Date</th><th>Client</th><th>Site</th><th>Configuration</th><th class="num">Area (sq.ft.)</th><th class="num">Total (₹)</th><th>Status</th><th>By</th><th></th></tr></thead><tbody id="projRows"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>Estimate No.</th><th>Date</th><th>Client</th><th>Site</th><th>Configuration</th><th class="num">Area (sq.ft.)</th><th class="num">Total (₹)</th><th>Status</th><th>By</th><th></th></tr></thead><tbody id="projRows"></tbody></table></div><div id="projPager" class="actions" style="justify-content:flex-end;margin-top:8px"></div>
 </div></section>
 
 <!-- ============ ESTIMATOR ============ -->

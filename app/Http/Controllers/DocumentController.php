@@ -12,7 +12,8 @@ class DocumentController extends Controller
     {
         $query = Document::with(['creator:id,username', 'project:id,client_name,client_mobile,site'])
             ->select('id', 'project_id', 'doc_type', 'doc_no', 'revision', 'action', 'created_by', 'created_at')
-            ->orderByDesc('created_at');
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
 
         if ($type = $request->query('doc_type') ?: $request->query('type')) {
             $query->where('doc_type', $type);
