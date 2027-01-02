@@ -421,6 +421,11 @@ window.KE = window.KE || {};
       : '';
     $(id).innerHTML = (floorHtml + extraHtml) || '<tr><td colspan="5" class="center">No work selected</td></tr>';
   }
+  KE.priceTable = (headId, rowsId, footId) => {
+    $(headId).innerHTML = '<tr><th>S.No.</th><th>Work Head</th><th class="num">Area / Qty.</th><th class="num">Rate</th><th class="num">Amount (₹)</th></tr>';
+    priceRows(rowsId);
+    $(footId).innerHTML = `<tr><td colspan="4">TOTAL ESTIMATED VALUE</td><td class="num">${C.inr(KE.calc.total)}</td></tr>`;
+  };
 
   function specTable(pkg) {
     const m = KE.activeMaster(), idx = Math.max(1, C.PACKAGES.indexOf(pkg) + 1);
@@ -1589,7 +1594,7 @@ window.KE = window.KE || {};
     $('sumConstruction').textContent = C.inr(calc.construction);
     $('sumExtras').textContent = C.inr(calc.extrasTotal);
     $('sumTotal').textContent = C.inr(calc.total);
-    KE.floorTable('uiFloorHead', 'uiFloorRows', 'uiFloorFoot');
+    KE.priceTable('uiFloorHead', 'uiFloorRows', 'uiFloorFoot');
     // lock state of form
     document.querySelectorAll('#est [data-f],#est select,#fFloorArea,.ck,#extrasGrid input').forEach((el) => { el.disabled = lockedNow; });
     $('saveBtn').disabled = lockedNow;
